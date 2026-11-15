@@ -1,11 +1,12 @@
 ﻿'use strict';
 // Menu items and flavour choices. The shop confirms daily availability and ingredients on WhatsApp.
 const flavorOptions = {
+  coffee: [],
   ice: ['Vanilla','Chocolate','Strawberry','Mango','Mint','Pistachio','Cookies & cream','Salted caramel','Coffee','Coconut','Banana','Blueberry','Raspberry','Lemon','Passion fruit','Hazelnut','Peanut butter','White chocolate','Chocolate chip','Butter pecan'],
   juices: ['Orange','Mango','Pineapple','Passion fruit','Watermelon','Apple','Lemon','Lime','Cucumber','Carrot','Beetroot','Ginger','Papaya','Guava','Tree tomato'],
   smoothies: ['Strawberry','Banana','Mango','Pineapple','Blueberry','Raspberry','Avocado','Passion fruit','Coconut','Papaya','Peach','Cocoa','Peanut butter','Oats','Vanilla']
 };
-const portions = { ice:['1 scoop','2 scoops','3 scoops','4 scoops','5 scoops','6 scoops','7 scoops','8 scoops','9 scoops','10 scoops','11 scoops','12 scoops','Custom scoops','Full box – 4 litres'], juices:['Small','Medium','Large'], smoothies:['Small','Medium','Large'] };
+const portions = { coffee:['Cup'], ice:['1 scoop','2 scoops','3 scoops','4 scoops','5 scoops','6 scoops','7 scoops','8 scoops','9 scoops','10 scoops','11 scoops','12 scoops','Custom scoops','Full box – 4 litres'], juices:['Small','Medium','Large'], smoothies:['Small','Medium','Large'] };
 const catalogRows = [
  ['mango','Mango','ice','mango','Ripe, tropical mango in a smooth, sunny scoop.'],
  ['strawberry','Strawberry','ice','strawberry','Sweet strawberry, creamy and bright.'],
@@ -36,6 +37,18 @@ const catalogRows = [
  ['tropical-smoothie','Mango + pineapple','smoothies','mango-smoothie','Mango and pineapple, bright and tropical.'],
  ['coconut-smoothie','Banana + coconut','smoothies','mango-smoothie','Banana and coconut, mellow and creamy.'],
  ['passion-smoothie','Mango + passion fruit','smoothies','mango-smoothie','Mango and passion fruit, sweet and tangy.'],
- ['custom-smoothie','Create your smoothie mix','smoothies','berry-smoothie','Blend up to five ingredients, including peach, papaya, oats and peanut butter.']
+ ['custom-smoothie','Create your smoothie mix','smoothies','berry-smoothie','Blend up to five ingredients, including peach, papaya, oats and peanut butter.'],
+ ["coffee","Black coffee","coffee","coffee-black","Freshly brewed black coffee, simple and full of flavour."],
+ ["coffee-espresso","Espresso","coffee","coffee-espresso","A short, concentrated coffee with a golden crema."],
+ ["coffee-americano","Americano","coffee","coffee-americano","Espresso topped with hot water for a longer black coffee."],
+ ["coffee-cappuccino","Cappuccino","coffee","coffee-cappuccino","Espresso, steamed milk and a generous layer of soft foam."],
+ ["coffee-latte","Latte","coffee","coffee-latte","Espresso with plenty of steamed milk and a light foam finish."],
+ ["coffee-flat-white","Flat white","coffee","coffee-flat-white","Espresso with silky steamed milk and fine microfoam."],
+ ["coffee-macchiato","Espresso macchiato","coffee","coffee-macchiato","A shot of espresso marked with a little milk foam."],
+ ["coffee-mocha","Mocha","coffee","coffee-mocha","Espresso, chocolate and steamed milk for a rich, creamy cup."],
+ ["coffee-iced","Iced coffee","coffee","coffee-iced","Black coffee served over ice for a refreshing pick-me-up."],
+ ["coffee-iced-latte","Iced latte","coffee","coffee-iced-latte","Espresso and milk served over ice, smooth and refreshing."],
+ ["coffee-cold-brew","Cold brew","coffee","coffee-cold-brew","Coffee steeped in cold water and served over ice."],
+ ["coffee-affogato","Affogato","coffee","coffee-affogato","Vanilla ice cream topped with espresso: coffee meets your favourite scoop."]
 ];
-const products = catalogRows.map(([id,name,category,image,description]) => ({id,name,category,image,description,custom:id.startsWith('custom-')}));
+const products = catalogRows.map(([id,name,category,image,description]) => ({id,name,category,image:category === 'ice' ? image : image+'-branded',description,custom:id.startsWith('custom-')}));

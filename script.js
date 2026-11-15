@@ -1,7 +1,8 @@
 ﻿'use strict';
 const $ = selector => document.querySelector(selector);
 const escapeHTML = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const categoryNames = {ice:'Ice cream',juices:'Fresh juices',smoothies:'Smoothies'};
+const photoBrands = {ice:'Chillos Ice Cream',juices:'Chillos Juice',smoothies:'Chillos Smoothies',coffee:'Chillos Coffee'};
+const categoryNames = {ice:'Ice cream',juices:'Fresh juices',smoothies:'Smoothies',coffee:'Coffee'};
 let basket = [];
 let clearedBasket = null;
 let editingIndex = null;
@@ -32,8 +33,8 @@ function renderProducts() {
   const matches = products.filter(p => (filter === 'all' || p.category === filter) && `${p.name} ${p.description} ${categoryNames[p.category]} ${p.custom ? flavorOptions[p.category].join(' ') : ''}`.toLowerCase().includes(query));
   $('#products').innerHTML = matches.map(p => {
     const name = escapeHTML(p.name);
-    const options = p.category === 'ice' ? '1–99 scoops or 4 litre box' : 'Small · Medium · Large';
-    return `<article class="product-card${p.custom ? ' is-custom' : ''}"><button class="product-image" type="button" data-detail="${p.id}" tabindex="-1" aria-hidden="true"><img src="assets/generated/${p.image}.jpg?v=20261028-3" alt="" loading="lazy" width="1254" height="1254"><span class="tag">${p.custom ? 'Build your own' : categoryNames[p.category]}</span></button><div class="product-info"><h3>${name}</h3><p>${escapeHTML(p.description)}</p><div class="product-bottom"><span>${options}</span><button class="choose-button" type="button" data-detail="${p.id}" aria-label="${p.custom ? 'Build' : 'Choose'} ${name}">${p.custom ? 'Build your mix' : 'Choose'} <svg class="icon" aria-hidden="true"><use href="#icon-arrow"/></svg></button></div></div></article>`;
+    const options = p.category === 'ice' ? '1–99 scoops or 4 litre box' : portions[p.category].join(' · ');
+    return `<article class="product-card${p.custom ? ' is-custom' : ''}"><button class="product-image" type="button" data-detail="${p.id}" tabindex="-1" aria-hidden="true"><img src="assets/generated/${p.image}.jpg?v=20261028-3" alt="" loading="lazy" width="1254" height="1254"><span class="tag">${photoBrands[p.category]}</span></button><div class="product-info"><h3>${name}</h3><p>${escapeHTML(p.description)}</p><div class="product-bottom"><span>${options}</span><button class="choose-button" type="button" data-detail="${p.id}" aria-label="${p.custom ? 'Build' : 'Choose'} ${name}">${p.custom ? 'Build your mix' : 'Choose'} <svg class="icon" aria-hidden="true"><use href="#icon-arrow"/></svg></button></div></div></article>`;
   }).join('');
   $('#no-results').hidden = matches.length > 0;
   $('#reset-menu').hidden = filter === 'all' && !query;
@@ -71,9 +72,10 @@ function openProduct(id) {
   $('#detail-add').textContent='Add to order';
   selectedProduct=products.find(p=>p.id===id); if(!selectedProduct)return;
   const p=selectedProduct;
+  $('#detail-brand').textContent=photoBrands[p.category];
   $('#detail-title').textContent=p.name;$('#detail-description').textContent=p.description;
   $('#detail-image').src=`assets/generated/${p.image}.jpg?v=20261028-3`;$('#detail-image').alt=p.name;
-  $('#portion-label').textContent=p.category==='ice'?'How many scoops?':'Choose your drink size';
+  $('#portion-label').textContent=p.category==='ice'?'How many scoops?':p.category==='coffee'?'Choose your serving':'Choose your drink size';
   $('#detail-portion').innerHTML=portions[p.category].map(size=>`<option>${size}</option>`).join('');
   $('#detail-quantity').value='1';$('#detail-scoop-count').value='13';$('#detail-scoop-count').hidden=p.category!== 'ice';$('#detail-scoop-count-label').hidden=p.category!== 'ice';$('#detail-error').textContent='';
   $('#mix-options').hidden=!p.custom;
@@ -201,7 +203,7 @@ $('#party-form').addEventListener('submit',event=>{
   if(!name||!Number.isInteger(guests)||guests<1||guests>10000||!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<kigaliToday()){
     $('#party-error').textContent='Enter your name, 1–10,000 guests, and a date today or later.';return;
   }
-  const lines=['Hello Chillos! I would like to discuss a party order.',`Name: ${name}`,`Occasion: ${$('#party-occasion').value}`,`Guests: ${guests}`,`Date: ${date}`,`Preferred time (Kigali): ${$('#party-time').value || 'To be agreed'}`,`Pickup or delivery preference: ${$('#party-method').value}`,`Preferences, location and allergies: ${$('#party-notes').value.trim() || 'To be discussed'}`,'Please recommend portions and confirm flavors, ingredients, price, location, and timing. This is an enquiry, not a confirmed booking.'];
+  const lines=['Hello Chillos! I would like Chillos services for my event.',`Name: ${name}`,`Occasion: ${$('#party-occasion').value}`,`Guests: ${guests}`,`Date: ${date}`,`Preferred time (Kigali): ${$('#party-time').value || 'To be agreed'}`,`Service preference: ${$('#party-method').value}`,`What to prepare, event location and allergies: ${$('#party-notes').value.trim() || 'To be discussed'}`,'Please recommend portions and confirm flavors, ingredients, price, location, and timing. This is an enquiry, not a confirmed booking.'];
   window.location.assign(`https://wa.me/250781281062?text=${encodeURIComponent(lines.join('\n'))}`);
 });
 
