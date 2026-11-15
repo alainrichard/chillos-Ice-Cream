@@ -1,0 +1,33 @@
+CHILLOS: 10-MINUTE PHONE USABILITY SESSION
+
+Invite 3-5 willing customers to try the site on their own phones. Include
+someone who has never used the site. Use a test copy or fictional details.
+No invitations or customer messages have been sent by the assistant.
+
+Say: "We are testing the website, not you. Please say what you are thinking.
+Do not send a WhatsApp message or place a real order during this test."
+
+Ask the participant to:
+1. Find a mango ice cream and choose two scoops.
+2. Add it and find their order using the new confirmation button.
+3. Change the quantity or portion, then remove an item and find the menu again.
+4. Choose Kicukiro pickup. Find the optional timing and allergy notes.
+5. Review the complete request, then go back to correct something.
+6. Find how to share the treats without sharing their contact details.
+7. Try Remember my details, reload, then Forget saved details and reload.
+8. If a previous selection is already saved, use Order again and cancel first,
+   then add it. Explain whether this has placed an order. It has not.
+
+For each task, record:
+- Phone/browser and approximate screen size.
+- Completed without help / needed help / could not complete.
+- Where they hesitated, tapped the wrong control, or expected something else.
+- Any clipped text, keyboard overlap, unreadable label or difficult tap target.
+- Their words; do not collect unnecessary personal details.
+
+Also test a slow connection using the browser's available network settings.
+Ask: "What was hardest? What would you change? Were any costs unclear?"
+Prioritize issues seen by multiple people, then blockers to placing a request.
+
+Actual customer/device sessions have not been performed. Automated regression
+checks cover the underlying flows, not visual appearance or user comprehension.

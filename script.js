@@ -3,6 +3,19 @@ const $ = selector => document.querySelector(selector);
 const escapeHTML = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const photoBrands = {ice:'Chillos Ice Cream',juices:'Chillos Juice',smoothies:'Chillos Smoothies',coffee:'Chillos Coffee'};
 const categoryNames = {ice:'Ice cream',juices:'Fresh juices',smoothies:'Smoothies',coffee:'Coffee'};
+const maxBasketLines = 50;
+function readStoredJSON(key) {
+  try { const raw=localStorage.getItem(key); return raw && raw.length<=200000 ? JSON.parse(raw) : null; } catch { return null; }
+}
+function cleanSelections(lines){
+  return Array.isArray(lines)?lines.slice(0,maxBasketLines).filter(validLine).map(line=>({id:line.id,portion:line.portion,quantity:line.quantity,flavors:[...line.flavors],...(line.portion==='Custom scoops'?{customScoops:line.customScoops}:{})})):[];
+}
+function fieldError(message, field, output) {
+  $(output).textContent=message;
+  $(field).setAttribute('aria-invalid','true');
+  $(field).focus();
+}
+for(const field of document.querySelectorAll('input,select,textarea'))field.addEventListener('input',()=>field.removeAttribute('aria-invalid'));
 let basket = [];
 let clearedBasket = null;
 let editingIndex = null;
@@ -20,10 +33,10 @@ function validLine(line) {
   return customCountValid && line.flavors.length <= (product.category === 'ice' ? (scoopLimit || line.customScoops || 12) : 5) && (!product.custom || line.flavors.length > 0);
 }
 try {
-  const saved = JSON.parse(localStorage.getItem('chillos-order-v2') || 'null');
-  if (Array.isArray(saved)) basket = saved.filter(validLine);
+  const saved = readStoredJSON('chillos-order-v2');
+  if (Array.isArray(saved)) basket = cleanSelections(saved);
   else {
-    const old = JSON.parse(localStorage.getItem('chillos-basket') || '{}');
+    const old = readStoredJSON('chillos-basket') || {};
     for (const p of products) if (!p.custom && Number.isInteger(old?.[p.id]) && old[p.id] > 0 && old[p.id] <= 99) basket.push({id:p.id,portion:portions[p.category][0],flavors:[],quantity:old[p.id]});
   }
 } catch {}
@@ -31,10 +44,11 @@ let filter = 'all', selectedProduct, toastTimer;
 function renderProducts() {
   const query = $('#search').value.trim().toLowerCase();
   const matches = products.filter(p => (filter === 'all' || p.category === filter) && `${p.name} ${p.description} ${categoryNames[p.category]} ${p.custom ? flavorOptions[p.category].join(' ') : ''}`.toLowerCase().includes(query));
-  $('#products').innerHTML = matches.map(p => {
+  $('#products').innerHTML = matches.map((p,index) => {
     const name = escapeHTML(p.name);
+    const heading=(index===0||matches[index-1].category!==p.category) ? `<h3 class="menu-category-heading">${categoryNames[p.category]}</h3>` : '';
     const options = p.category === 'ice' ? '1–99 scoops or 4 litre box' : portions[p.category].join(' · ');
-    return `<article class="product-card${p.custom ? ' is-custom' : ''}"><button class="product-image" type="button" data-detail="${p.id}" tabindex="-1" aria-hidden="true"><img src="assets/generated/${p.image}.jpg?v=20261028-3" alt="" loading="lazy" width="1254" height="1254"><span class="tag">${photoBrands[p.category]}</span></button><div class="product-info"><h3>${name}</h3><p>${escapeHTML(p.description)}</p><div class="product-bottom"><span>${options}</span><button class="choose-button" type="button" data-detail="${p.id}" aria-label="${p.custom ? 'Build' : 'Choose'} ${name}">${p.custom ? 'Build your mix' : 'Choose'} <svg class="icon" aria-hidden="true"><use href="#icon-arrow"/></svg></button></div></div></article>`;
+    return `${heading}<article class="product-card${p.custom ? ' is-custom' : ''}"><button class="product-image" type="button" data-detail="${p.id}" tabindex="-1" aria-hidden="true"><img src="assets/generated/${p.image}.jpg?v=20261028-3" alt="" loading="lazy" width="1254" height="1254"><span class="tag">${photoBrands[p.category]}</span></button><div class="product-info"><h4>${name}</h4><p>${escapeHTML(p.description)}</p><div class="product-bottom"><span>${options}</span><button class="choose-button" type="button" data-detail="${p.id}" aria-label="${p.custom ? 'Build' : 'Choose'} ${name}">${p.custom ? 'Build your mix' : 'Choose'} <svg class="icon" aria-hidden="true"><use href="#icon-arrow"/></svg></button></div></div></article>`;
   }).join('');
   $('#no-results').hidden = matches.length > 0;
   $('#reset-menu').hidden = filter === 'all' && !query;
@@ -132,6 +146,7 @@ function addSelection(){
   const wasEditing=editingIndex!==null;
   if(match){match.quantity+=quantity;if(wasEditing)basket.splice(editingIndex,1);}
   else if(wasEditing)basket[editingIndex]=line;
+  else if(basket.length>=maxBasketLines){$('#detail-error').textContent='Your basket has 50 different selections. Please send this order or ask us about a large event.';return;}
   else basket.push(line);
   editingIndex=null;dismissUndo();
   renderBasket();$('#product-detail').close();$('#basket-feedback').textContent=wasEditing?'Your selection has been updated.':'';toast(`${selectedProduct.name} ${wasEditing?'updated':'added to your order'}`,!wasEditing);
@@ -177,11 +192,12 @@ updateFulfillment();
 $('#order-form').addEventListener('submit',event=>{
   pendingOrderMessage='';
   event.preventDefault();if(!basket.length)return;
-  const name=$('#customer-name').value.trim(),phone=$('#customer-phone').value.trim(),address=$('#address').value.trim(),delivery=$('#fulfillment').value==='Delivery';
+  const name=$('#customer-name').value.trim().slice(0,80),phone=$('#customer-phone').value.trim().slice(0,20),address=$('#address').value.trim().slice(0,240),delivery=$('#fulfillment').value==='Delivery';
   $('#order-error').textContent='';
   const digits=phone.replace(/\D/g,'');
   if(!name||!/^\+?[\d\s().-]+$/.test(phone)||digits.length<9||digits.length>15||(delivery&&!address)){
-    $('#order-error').textContent=!name?'Please enter your name.':(digits.length<9||digits.length>15||!/^\+?[\d\s().-]+$/.test(phone))?'Please enter a valid phone number (9–15 digits).':'Please enter your delivery address.';
+    const invalidPhone=digits.length<9||digits.length>15||!/^\+?[\d\s().-]+$/.test(phone);
+    fieldError(!name?'Please enter your name.':invalidPhone?'Please enter a valid phone number (9–15 digits).':'Please enter your delivery address.',!name?'#customer-name':invalidPhone?'#customer-phone':'#address','#order-error');
     return;
   }
   const lines=['Hello Chillos! I would like to request an order.','',`Name: ${name}`,`Phone: ${phone}`,'',...basket.map(line=>`${line.quantity} × ${lineDescription(line)}`),'',`Method: ${$('#fulfillment').value}`];
@@ -193,18 +209,23 @@ $('#order-form').addEventListener('submit',event=>{
 });
 $('#year').textContent=new Date().getFullYear();renderProducts();renderBasket();
 
-function kigaliToday(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Kigali',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}
+function kigaliToday(){return new Date(Date.now()+2*60*60*1000).toISOString().slice(0,10);}
+function validEventDate(date){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return false;
+  const parsed=new Date(date+'T00:00:00Z');
+  return !Number.isNaN(parsed.getTime())&&parsed.toISOString().slice(0,10)===date&&date>=kigaliToday();
+}
 $('#party-date').min=kigaliToday();
 for(const button of document.querySelectorAll('[data-open-party]'))button.addEventListener('click',()=>{$('#party-date').min=kigaliToday();openDialog($('#party-dialog'));});
 $('#close-party').addEventListener('click',()=>$('#party-dialog').close());
 $('#party-form').addEventListener('submit',event=>{
   event.preventDefault();$('#party-error').textContent='';
-  const name=$('#party-name').value.trim(),guests=Number($('#party-guests').value),date=$('#party-date').value;
-  if(!name||!Number.isInteger(guests)||guests<1||guests>10000||!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<kigaliToday()){
-    $('#party-error').textContent='Enter your name, 1–10,000 guests, and a date today or later.';return;
+  const name=$('#party-name').value.trim().slice(0,80),guests=Number($('#party-guests').value),date=$('#party-date').value;
+  if(!name||!Number.isInteger(guests)||guests<1||guests>10000||!validEventDate(date)){
+    fieldError('Enter your name, 1–10,000 guests, and a valid date today or later.',!name?'#party-name':(!Number.isInteger(guests)||guests<1||guests>10000)?'#party-guests':'#party-date','#party-error');return;
   }
   const lines=['Hello Chillos! I would like Chillos services for my event.',`Name: ${name}`,`Occasion: ${$('#party-occasion').value}`,`Guests: ${guests}`,`Date: ${date}`,`Preferred time (Kigali): ${$('#party-time').value || 'To be agreed'}`,`Service preference: ${$('#party-method').value}`,`What to prepare, event location and allergies: ${$('#party-notes').value.trim() || 'To be discussed'}`,'Please recommend portions and confirm flavors, ingredients, price, location, and timing. This is an enquiry, not a confirmed booking.'];
-  window.location.assign(`https://wa.me/250781281062?text=${encodeURIComponent(lines.join('\n'))}`);
+  reviewOrder(lines.join('\n'),'event');
 });
 
 // Top navigation shortcuts open the matching category and clear any old search.

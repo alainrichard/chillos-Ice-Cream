@@ -36,7 +36,7 @@ function saveCustomer(){
   catch{$('#remember-status').textContent='This browser could not save your details. You can still continue.';}
 }
 try{
-  const details=JSON.parse(localStorage.getItem(customerStorageKey)||'null');
+  const details=readStoredJSON(customerStorageKey);
   if(details&&typeof details==='object'&&!Array.isArray(details)){
     for(const [id,max] of Object.entries(rememberedFields))if(typeof details[id]==='string')$('#'+id).value=details[id].slice(0,max);
     $('#remember-customer').checked=true;
@@ -47,22 +47,41 @@ $('#remember-customer').addEventListener('change',()=>{if(!$('#remember-customer
 $('#forget-customer').addEventListener('click',forgetCustomer);
 
 let pendingOrderMessage='';
-function reviewOrder(message){
-  pendingOrderMessage=message;saveCustomer();
+let pendingRequestKind='order';
+function reviewOrder(message,kind='order'){
+  pendingOrderMessage=message;pendingRequestKind=kind;
+  if(kind==='order')saveCustomer();
+  $('#review-title').textContent=kind==='event'?'Review your event enquiry':'Review your order';
+  $('#review-copy-status').textContent='';
+  $('#review-manual-copy').hidden=true;
+  $('#review-long-message').hidden=encodeURIComponent(message).length<=7000;
   $('#order-review-text').textContent=message;
   openDialog($('#order-review'));
 }
+$('#order-review').addEventListener('close',()=>{pendingOrderMessage='';});
 $('#review-back').addEventListener('click',()=>{$('#order-review').close();pendingOrderMessage='';});
 $('#review-send').addEventListener('click',()=>{
-  if(pendingOrderMessage){saveLastSelection();window.location.assign(`https://wa.me/250781281062?text=${encodeURIComponent(pendingOrderMessage)}`);}
+  if(!pendingOrderMessage)return;
+  if(pendingRequestKind==='order')saveLastSelection();
+  const encoded=encodeURIComponent(pendingOrderMessage);
+  window.location.assign(encoded.length<=7000?`https://wa.me/250781281062?text=${encoded}`:'https://wa.me/250781281062');
+});
+$('#review-copy').addEventListener('click',async()=>{
+  try {
+    if(typeof navigator==='undefined'||!navigator.clipboard)throw new Error('Unavailable');
+    await navigator.clipboard.writeText(pendingOrderMessage);
+    $('#review-copy-status').textContent='Copied. You can paste the message into WhatsApp.';
+  } catch {
+    $('#review-manual-copy').hidden=false;
+    $('#review-manual-copy').value=pendingOrderMessage;
+    $('#review-manual-copy').focus();$('#review-manual-copy').select();
+    $('#review-copy-status').textContent='Select and copy the message below, then paste it into WhatsApp.';
+  }
 });
 
 const lastSelectionKey='chillos-last-selection-v1';
 let lastSelection=[];
-function cleanSelections(lines){
-  return Array.isArray(lines)?lines.filter(validLine).map(line=>({id:line.id,portion:line.portion,quantity:line.quantity,flavors:[...line.flavors],...(line.portion==='Custom scoops'?{customScoops:line.customScoops}:{})})):[];
-}
-try{lastSelection=cleanSelections(JSON.parse(localStorage.getItem(lastSelectionKey)||'null'));}catch{}
+try{lastSelection=cleanSelections(readStoredJSON(lastSelectionKey));}catch{}
 function renderReorder(){ $('#reorder-panel').hidden=!lastSelection.length; }
 function saveLastSelection(){
   lastSelection=cleanSelections(basket);
@@ -84,7 +103,10 @@ $('#reorder-add').addEventListener('click',()=>{
     if(match){
       if(match.quantity+line.quantity>99){$('#reorder-error').textContent='Adding this selection would exceed 99 of an item. Reduce its quantity in your basket first.';return;}
       match.quantity+=line.quantity;
-    }else next.push(line);
+    }else {
+      if(next.length>=maxBasketLines){$('#reorder-error').textContent='Your basket can hold 50 different selections. Send or reduce the current order before adding more.';return;}
+      next.push(line);
+    }
   }
   basket=next;renderBasket();$('#reorder-dialog').close();
   $('#basket-feedback').textContent='Your previous items were added. Check the quantities before continuing.';
